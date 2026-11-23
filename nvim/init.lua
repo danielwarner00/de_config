@@ -388,6 +388,82 @@ local debug_run = function()
     dap.run(config)
 end
 
+-- it is doable to open a disassembled binary in a buffer,
+-- it would be the buffer opened in readonly mode of the output of
+-- the disassembly command
+
+-- possible approaches:
+-- objdump --dawrf=decodedline <binary>
+-- readelf --debug-dump=decodedline <binary>
+-- (objdump and readelf appear to output the same thing)
+-- llvm-dwarfdump --debug-line <binary>
+
+-- returns path, line or both nil if invalid
+local addr2line = function(binary_path, addr)
+    -- TODO consider making this asynchronous
+    -- TODO consider elftools (I think) addr2line
+    assert(type(binary_path) == "string")
+    -- assert(type(line) == "number")
+
+    -- result = vim.system({ "addr2line", "-e", binary_path, tostring(line) }, { text = true }):wait()
+    result = vim.system({ "addr2line", "-e", binary_path, addr }, { text = true }):wait()
+    assert(result.code == 0, "addr2line command failed, stderr:\n" .. result.stderr)
+
+    -- print(result.stdout)
+    local path, line = result.stdout:match("([^:]+):(%d+)")
+    return path, tonumber(line)
+end
+
+local open_binary = function(binary_path, opts)
+    -- TODO consider if I'm using opts
+
+    assert(type(binary_path) == "string")
+    opts = opts or {}
+    assert(type(opts) == "table")
+
+    result = vim.system({ "objdump", "-M", "intel", "-d", "-C", binary_path }, { text = true }):wait()
+    assert(result.code == 0, "objdump command failed, stderr:\n" .. result.stderr)
+
+    local source_buffer_id = vim.api.nvim_get_current_buf()
+    local source_window_id = vim.api.nvim_get_current_win()
+    local source_file_path = vim.api.nvim_buf_get_name(0)
+
+    vim.cmd.vnew()
+    buffer_id = vim.api.nvim_get_current_buf()
+
+    vim.bo[buffer_id].buftype = "nofile"
+    vim.bo[buffer_id].bufhidden = "wipe" -- TODO consider
+
+    vim.api.nvim_buf_set_lines(buffer_id, 0, -1, false, vim.split(result.stdout, "\n", { trimempty = true }))
+
+    vim.bo[buffer_id].modifiable = false -- TODO consider
+    vim.bo[buffer_id].readonly = true
+
+    -- add autocommand that maps to the source
+    -- use CursorMoved autocommand
+
+    vim.api.nvim_create_autocmd({ "CursorMoved" }, {
+        buf = buffer_id,
+        callback = function(args)
+            local address = vim.api.nvim_get_current_line():match("^%s*(%x+):")
+            if address then
+                local path, line = addr2line(binary_path, address)
+                if path then
+                    if vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(source_window_id)) ~= path then
+                        local current_window = vim.api.nvim_get_current_win()
+                        vim.api.nvim_tabpage_set_win(0, source_window_id)
+                        vim.cmd("edit " .. path)
+                        vim.cmd("filetype detect") -- needed becaute the ft detect autocommand doesn't run here
+                        vim.api.nvim_tabpage_set_win(0, current_window)
+                    end
+
+                    vim.api.nvim_win_set_cursor(source_window_id, { line, 0 })
+                end
+            end
+        end,
+    })
+end
+
 -- normal mode keymaps
 for _, map in ipairs({
     { "^", "^9999zh" },
@@ -484,6 +560,9 @@ for _, map in ipairs({
     { "<Leader>n", ":vs t.sh<cr>" },
     { "<Leader>e", vim.diagnostic.open_float },
     { "<Leader>i", ":grep -i '\\b(<C-r><C-w>)\\b'<cr>" },
+    { "<Leader>o", function()
+        open_binary("target/release-debug/fault-test")
+    end },
     { "<Leader>z", function() -- quit unless last window
         if (#vim.api.nvim_tabpage_list_wins(0)) > 1 then
             vim.cmd("q")
