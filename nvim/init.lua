@@ -561,7 +561,8 @@ for _, map in ipairs({
     { "<Leader>e", vim.diagnostic.open_float },
     { "<Leader>i", ":grep -i '\\b(<C-r><C-w>)\\b'<cr>" },
     { "<Leader>o", function()
-        open_binary("target/release-debug/fault-test")
+        -- open_binary("target/release-debug/fault-test")
+        require("asm-view").debug()
     end },
     { "<Leader>z", function() -- quit unless last window
         if (#vim.api.nvim_tabpage_list_wins(0)) > 1 then
@@ -751,5 +752,5 @@ open_binary = function(binary_path, opts)
 
     vim.api.nvim_create_autocmd({ "CursorMoved" }, {
         buffer = buffer_id,
-    }
+    })
 end
