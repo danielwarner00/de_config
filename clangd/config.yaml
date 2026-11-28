@@ -1,2 +1,9 @@
+If:
+  PathMatch: [.*\.h, .*\.cpp]
 CompileFlags:
   Add: [-std=c++23]
+---
+If:
+  PathMatch: .*\.c
+CompileFlags:
+  Add: [-std=c23]
