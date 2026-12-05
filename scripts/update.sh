@@ -14,10 +14,11 @@ clear_pacman_cache() {
 
 if command -v paru; then
     paru -Syu --combinedupgrade --removemake --color always
+    paru -Rs --noconfirm $(pacman -Qdtq)
     clear_pacman_cache
 elif command -v pacman; then
     sudo pacman -Syu --noconfirm
-    # TODO remove results of pacman -Qte
+    sudo pacman -Rs --noconfirm $(pacman -Qdtq)
     clear_pacman_cache
 fi
 
