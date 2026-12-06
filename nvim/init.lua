@@ -335,7 +335,6 @@ local get_project_config = function()
     end
 end
 
--- TODO document project configuration
 local debug_run = function()
     vim.cmd.wa()
 
@@ -352,31 +351,8 @@ local debug_run = function()
     target = project_config.targets[debug_config.target]
 
     assert(target, "target %s not found", debug_config.target)
-
-    local config = {
-        request = "launch",
-        name = debug_config.target,
-    }
-
-    for key, value in pairs(debug_config) do
-        config[key] = value
-    end
-
-    if target.debug_type then
-        config.type = target.debug_type
-    end
-
-    if target.run then
-        config.program = target.run
-    end
-
-    if config.program then
-        config.program = absolute_path_relative_to(config.program, directory)
-    end
-
-    if config.cwd then
-        config.cwd = absolute_path_relative_to(config.cwd, directory)
-    end
+    assert(target.program, "target program not specified; set <target>.program to the path to the executable to launch")
+    assert(target.debug_type, "target debug_type not specified; set <target>.debug_type to \"lldb\" or \"gdb\" or another supported debug type")
 
     if target.build then
         vim.notify("building")
@@ -385,7 +361,23 @@ local debug_run = function()
         assert(vim.system(target.build, { cwd = directory }):wait().code == 0)
     end
 
-    dap.run(config)
+    local cwd
+    if debug_config.cwd then
+        cwd = absolute_path_relative_to(debug_config.cwd, directory)
+    end
+
+    dap.run({
+        -- fields for dap configuration, see :h dap-configuration
+        type = target.debug_type,
+        request = "launch",
+        name = debug_config.target,
+
+        -- fields for the debugger; see https://lldb.llvm.org/use/lldbdap.html for the docs for
+        -- these for lldb
+        program = absolute_path_relative_to(target.program, directory),
+        args = debug_config.args,
+        cwd = cwd,
+    })
 end
 
 -- normal mode keymaps

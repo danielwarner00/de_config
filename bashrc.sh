@@ -95,6 +95,17 @@ mksh() {
     fi
 }
 
+mkdeconfig() {
+    if [ -f .de-config.lua ]; then
+        echo 'error: this directory already contains a .de-config.lua' >&2
+        return 1
+    fi
+
+    cp ~/de_config/example-de-config.lua .de-config.lua
+
+    nvim .de-config.lua
+}
+
 # removes trailing whitespace in the git diff between the worktree and the index
 cleanwhitespace() {
     for FILE_LINE in $( git diff --check | rg '(.*):' -or '$1' ); do
