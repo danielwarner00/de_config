@@ -83,10 +83,10 @@ endat() {
 
 mksh() {
     if [ -z "$1" ]; then
-        echo error: file name not specified
+        echo error: file name not specified >&2
         return 1
     elif [ -a "$1" ]; then
-        echo error: file exists
+        echo error: file exists >&2
         return 1
     else
         echo '#!/bin/bash' > "$1"
