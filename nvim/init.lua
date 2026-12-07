@@ -527,8 +527,13 @@ for _, map in ipairs({
     { "<Leader>hp", gitsigns.preview_hunk },
     { "<Leader>hb", function() gitsigns.blame_line({ full = true }) end },
     { "<Leader>hq", function()
-        gitsigns.setqflist("all", { open = false })
-        vim.cmd.crewind()
+        gitsigns.setqflist("all", { open = false }, function(err)
+            if err then
+                vim.notify(err, vim.log.levels.ERROR)
+            elseif #vim.fn.getqflist() > 0 then
+                vim.cmd.crewind()
+            end
+        end)
     end },
     { "<Leader>hr", gitsigns.reset_hunk },
     { "<Leader>hR", gitsigns.reset_buffer },
