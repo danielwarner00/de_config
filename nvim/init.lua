@@ -403,8 +403,8 @@ for _, map in ipairs({
     { "<C-j>", "<C-w>j" },
     { "<C-l>", "<C-w>l" },
     { "<C-t>", pick_directory },
-    { "<C-n>", ":silent cn<cr>" },
-    { "<C-e>", ":silent cp<cr>" },
+    { "<C-n>", ":silent! cn<cr>" },
+    { "<C-e>", ":silent! cp<cr>" },
     { "<C-c>", function()
         vim.o.termguicolors = not vim.o.termguicolors
         if vim.o.termguicolors then
