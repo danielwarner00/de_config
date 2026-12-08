@@ -531,7 +531,7 @@ for _, map in ipairs({
             if err then
                 vim.notify(err, vim.log.levels.ERROR)
             elseif #vim.fn.getqflist() > 0 then
-                vim.cmd.crewind()
+                vim.cmd("silent crewind")
             end
         end)
     end },
