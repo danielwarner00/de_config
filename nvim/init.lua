@@ -128,6 +128,11 @@ vim.filetype.add({
     }
 })
 
+-- see https://github.com/NickTsaizer/splitasm.nvim for documentation of these
+require("splitasm").setup({
+    preferred_objdump = "llvm-objdump",
+})
+
 vim.cmd.colorscheme("custom")
 
 -- define this in WSL so clipboard is set correcty
@@ -335,7 +340,7 @@ local get_project_config = function()
     end
 end
 
-local debug_run = function()
+local prepare_debug = function()
     vim.cmd.wa()
 
     local project_config, directory = get_project_config()
@@ -366,17 +371,29 @@ local debug_run = function()
         cwd = absolute_path_relative_to(debug_config.cwd, directory)
     end
 
+    return {
+        type = target.debug_type, -- (string) debug type to use such as "lldb"
+        target = debug_config.target, -- (string) name of the target
+        program = absolute_path_relative_to(target.program, directory), -- (string) absolute path to the binary
+        args = debug_config.args, -- (table?) arguments to run the program with
+        cwd = cwd, -- (string?) directory to run the program from
+    }
+end
+
+local debug_run = function()
+    local debug = prepare_debug()
+
     dap.run({
         -- fields for dap configuration, see :h dap-configuration
-        type = target.debug_type,
+        type = debug.type,
         request = "launch",
-        name = debug_config.target,
+        name = debug.target,
 
         -- fields for the debugger; see https://lldb.llvm.org/use/lldbdap.html for the docs for
         -- these for lldb
-        program = absolute_path_relative_to(target.program, directory),
-        args = debug_config.args,
-        cwd = cwd,
+        program = debug.program,
+        args = debug.args,
+        cwd = debug.cwd,
     })
 end
 
@@ -476,6 +493,11 @@ for _, map in ipairs({
     { "<Leader>n", ":vs t.sh<cr>" },
     { "<Leader>e", vim.diagnostic.open_float },
     { "<Leader>i", ":grep -i '\\b(<C-r><C-w>)\\b'<cr>" },
+    { "<Leader>x", function()
+        local debug = prepare_debug()
+
+        vim.cmd("SplitAsmOpen " .. debug.program)
+    end },
     { "<Leader>z", function() -- quit unless last window
         if (#vim.api.nvim_tabpage_list_wins(0)) > 1 then
             vim.cmd("q")

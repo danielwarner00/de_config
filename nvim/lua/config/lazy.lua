@@ -59,6 +59,19 @@ require("lazy").setup({
             lazy = false,
         },
         { "mfussenegger/nvim-dap" },
+        {
+            "NickTsaizer/splitasm.nvim",
+            cmd = {
+                "SplitAsm",
+                "SplitAsmOpen",
+                "SplitAsmSetup",
+                "SplitAsmConfig",
+                "SplitAsmToggleSync",
+                "SplitAsmToggleLineNumbers",
+                "SplitAsmToggleHideAddress",
+            },
+            opts = {},
+        },
     },
     -- Configure any other settings here. See the documentation for more details.
     -- colorscheme that will be used when installing plugins.
