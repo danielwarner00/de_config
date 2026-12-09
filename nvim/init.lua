@@ -355,7 +355,7 @@ local prepare_debug = function()
 
     target = project_config.targets[debug_config.target]
 
-    assert(target, "target %s not found", debug_config.target)
+    assert(target, string.format("target \"%s\" not found", debug_config.target))
     assert(target.program, "target program not specified; set <target>.program to the path to the executable to launch")
     assert(target.debug_type, "target debug_type not specified; set <target>.debug_type to \"lldb\" or \"gdb\" or another supported debug type")
 
